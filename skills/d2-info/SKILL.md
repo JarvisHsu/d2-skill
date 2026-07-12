@@ -33,6 +33,23 @@ node dist/cli.js manifest status --language en
 - `public-vendors`: list character-agnostic public vendor sales. This is smaller than character-scoped `GetVendors`; use `vendor` commands for current character-specific sale, cost, and affordability checks.
 - `manifest status`: inspect local manifest cache metadata without network requests. Use it when localized search or cache state is unclear, especially after switching `D2_MANIFEST_LANGUAGE`.
 
+## Weekly Rotator Fallback
+
+Use Bungie data first:
+
+```bash
+node dist/cli.js info public-milestones
+```
+
+This wraps `Destiny2.GetPublicMilestones` (`GET /Platform/Destiny2/Milestones/`) and is the official source for currently exposed public milestones. It can expose current raid milestones, challenges, modifiers, and reset windows, but it may not expose every dungeon rotator or future rotation schedule.
+
+When the user asks for current or future weekly raid/dungeon rotators and `public-milestones` does not provide the needed dungeon or future-week evidence, browse community rotator references and clearly label them as non-official:
+
+- Primary community reference: Kyber's Corner, `https://kyberscorner.com/destiny2/weekly-featured-raids-and-dungeons/`
+- Cross-check reference: Blueberries.gg, `https://www.blueberries.gg/leveling/destiny-2-raid-dungeon-rotation/`
+
+When using these pages, report the reset window with exact dates, cite the page URL, and distinguish Bungie API evidence from community schedule evidence. If community sources disagree, say so and avoid presenting the future rotation as confirmed by Bungie.
+
 ## Item Source
 
 Use `info item-source` when the user asks where an item comes from, whether it is currently rollable, which route exposes it, or whether a Monument/event engram can drop it.
@@ -41,10 +58,11 @@ Use `info item-source` when the user asks where an item comes from, whether it i
 test -f dist/cli.js || pnpm build
 node dist/cli.js info item-source --name '<item name>'
 node dist/cli.js info item-source --item-hash '<itemHash>'
+node dist/cli.js info item-source --item-hashes '<itemHash1>,<itemHash2>'
 node dist/cli.js info item-source --name '<item name>' --no-vendors
 ```
 
-Use `--item-hash` when the user cares about an exact reprised or tiered version. Use `--no-vendors` for manifest-only source lookup.
+Use `--item-hash` when the user cares about an exact reprised or tiered version. Use `--item-hashes` for several exact versions in one vendor scan. Use `--no-vendors` for manifest-only source lookup.
 
 ## Live Vendor Sales
 
@@ -60,7 +78,7 @@ node dist/cli.js vendor sales --cost-name '<currency text>' --character current
 node dist/cli.js vendor sales --vendor-hash '<vendorHash>' --purchasable --affordable
 ```
 
-Use `--refresh-profile` when currency balances, rank state, or vendor availability may have just changed.
+Use `--refresh-profile` when currency balances or rank state may have just changed. Character-scoped `GetVendors` responses are shared by `vendor` commands and `info item-source`; use `--refresh-vendors` when vendor availability or sales may have just changed, and `--vendor-cache-ttl <seconds>` to tune a session.
 
 Important vendor fields:
 
@@ -87,6 +105,8 @@ Important output fields:
 - `liveVendors.indirectRoutes[]`: current vendor sales whose preview pool contains the item. This is the key route for Monument of Triumph and event weapon engrams.
 - `liveVendors.indirectRoutes[].sale`: the sold item, vendor sale index, purchase status, and costs.
 - `liveVendors.indirectRoutes[].preview.hits[]`: the exact preview-pool item hashes that matched the target.
+- `liveVendors.vendorCache`: whether the current vendor response came from local cache, its TTL, and expiry.
+- `queries[]`: per-query source results when using `--item-hashes`; prefer these for per-item attribution while using top-level `items[]`, `sourceFamilies[]`, and `liveVendors` as aggregate evidence.
 - `audit.path`: saved JSON output under `~/.d2-skill/data/`; use it as the canonical saved copy for follow-up reasoning.
 
 ## Acquisition Reasoning
